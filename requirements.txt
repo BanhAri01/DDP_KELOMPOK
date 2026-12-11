@@ -1,0 +1,5 @@
+mysql-connector-python>=8.4.0
+rich>=13.7.0
+qrcode[pil]>=7.4.2
+opencv-python>=4.9.0
+python-dotenv>=1.0.1
