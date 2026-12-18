@@ -5,9 +5,11 @@ from rich.console import Console
 from rich.markup import escape
 from rich.panel import Panel
 from rich.table import Table
+from rich.text import Text
 
 from kaskelas import db
-from kaskelas.qr_utils import QRScannerError, scan_qr_webcam
+from kaskelas.qr_utils import (QRScannerError, generate_qr_transaksi,
+                               render_qr_ascii, scan_qr_webcam)
 
 console = Console()
 
@@ -131,6 +133,19 @@ def _koreksi(trx):
     except ValueError as e:
         console.print(f"[red]{escape(str(e))}[/red]")
 
+def _cetak_qr(trx):
+    """Buat file PNG QR bukti transaksi dan tampilkan juga di terminal."""
+    try:
+        path = generate_qr_transaksi(trx["kode_trx"], trx["nominal"],
+                                     trx["tanggal"], trx["keterangan"])
+        art = render_qr_ascii(trx["kode_trx"])
+    except (ValueError, OSError) as e:
+        console.print(f"[red]Gagal membuat QR: {escape(str(e))}[/red]")
+        return
+    console.print()
+    console.print(Text(art, style="black on white"))
+    console.print(f"[green]File QR disimpan di:[/green] {escape(str(path))}")
+    _tunggu()
 
 def _menu_transaksi(kode_trx):
     """Detail + pilihan batal/koreksi untuk satu transaksi."""
@@ -142,14 +157,17 @@ def _menu_transaksi(kode_trx):
                           "tidak bisa diubah lagi.[/yellow]")
             _tunggu()
             return
-        console.print("  1. Batalkan transaksi")
+                console.print("  1. Batalkan transaksi")
         console.print("  2. Koreksi transaksi")
+        console.print("  3. Cetak/Generate QR bukti transaksi")
         console.print("  0. Kembali")
         pilihan = input("Pilih: ").strip()
         if pilihan == "1":
             _batalkan(trx)
         elif pilihan == "2":
             _koreksi(trx)
+        elif pilihan == "3":
+            _cetak_qr(trx)
         elif pilihan == "0":
             return
         else:
