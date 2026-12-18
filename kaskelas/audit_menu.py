@@ -23,8 +23,11 @@ def _tunggu():
 def tampilkan_daftar(limit=10):
     """Daftar transaksi terbaru, supaya kode TRX mudah dilihat."""
     tabel = Table(title=f"{limit} Transaksi Terakhir")
-    for kolom in ("Kode TRX", "Tanggal", "Tipe", "Nominal", "Status"):
-        tabel.add_column(kolom)
+    tabel.add_column("Kode TRX", no_wrap=True, min_width=17)
+    tabel.add_column("Tanggal", no_wrap=True, min_width=17)
+    tabel.add_column("Tipe", no_wrap=True, min_width=11)
+    tabel.add_column("Nominal", no_wrap=True)
+    tabel.add_column("Status", no_wrap=True)
     for t in db.list_transaksi(limit=limit):
         warna = "green" if t["status"] == "valid" else "red"
         tabel.add_row(escape(t["kode_trx"]), str(t["tanggal"]), t["tipe"],
