@@ -232,6 +232,7 @@ def scan_qr_webcam(
 
     detector = cv2.QRCodeDetector()
     detected_value: Optional[str] = None
+    cv2.namedWindow(window_title, cv2.WINDOW_NORMAL)
 
     try:
         while True:
@@ -261,7 +262,7 @@ def scan_qr_webcam(
 
             cv2.putText(
                 display_frame,
-                "Arahkan QR ke kamera | M: Balik | Q / ESC: Batal",
+                "Arahkan QR | M: Balik | Q / ESC / X: Batal",
                 (16, 32),
                 cv2.FONT_HERSHEY_SIMPLEX,
                 0.62,
@@ -276,16 +277,23 @@ def scan_qr_webcam(
                 detected_value = data.strip()
                 break
 
-            key = cv2.waitKey(1) & 0xFF
+            key = cv2.waitKey(15) & 0xFF
             if key in (ord("m"), ord("M")):
                 flip_horizontal = not flip_horizontal
             elif key in (ord("q"), ord("Q"), 27):  # q atau ESC
                 break
+
+            # Cek apakah pengguna menutup jendela lewat tombol silang (X)
+            if cv2.getWindowProperty(window_title, cv2.WND_PROP_VISIBLE) < 1:
+                break
+    except KeyboardInterrupt:
+        # Ctrl+C di Terminal diperlakukan sebagai batal scan yang bersih
+        detected_value = None
     finally:
         cap.release()
         cv2.destroyAllWindows()
         # Pompa event loop agar jendela GUI benar-benar tertutup di macOS
-        for _ in range(4):
+        for _ in range(8):
             cv2.waitKey(1)
 
     return detected_value
