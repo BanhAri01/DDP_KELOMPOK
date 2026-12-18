@@ -55,4 +55,29 @@ harus_gagal(ValueError, db.batalkan_transaksi, masuk, "lagi")
 harus_gagal(ValueError, db.koreksi_transaksi, masuk, 1, "x", "y")
 harus_gagal(ValueError, db.tambah_pengeluaran, 0, None, "ATK")
 
+# ---- Tarif iuran dan kurang bayar ----
+with db.get_cursor() as cur:
+    cur.execute("DELETE FROM pengaturan_kas")
+assert db.get_tarif_iuran() is None
+harus_gagal(ValueError, db.set_tarif_iuran, 0)
+db.set_tarif_iuran(10000)
+db.set_tarif_iuran(10000)  # upsert, tidak error
+assert db.get_tarif_iuran() == 10000
+
+siswa2 = db.tambah_anggota("002", "Dewi")
+siswa3 = db.tambah_anggota("003", "Eka")
+db.tambah_pemasukan(siswa2, 4000, "2026-12-11", "Minggu ke-2")
+db.tambah_pemasukan(siswa3, 10000, "2026-12-11", "Minggu ke-2")
+rekap = db.get_rekap_periode("Minggu ke-2")
+assert [s["nama"] for s in rekap["kurang_bayar"]] == ["Dewi"]
+assert rekap["kurang_bayar"][0]["kekurangan"] == 6000
+assert [s["nama"] for s in rekap["sudah_bayar"]] == ["Eka"]
+assert [s["nama"] for s in rekap["belum_bayar"]] == ["Ma'ruf"]
+db.tambah_pemasukan(siswa2, 6000, "2026-12-12", "Minggu ke-2")  # dicicil lunas
+assert not db.get_rekap_periode("Minggu ke-2")["kurang_bayar"]
+
+with db.get_cursor() as cur:
+    cur.execute("DELETE FROM pengaturan_kas")
+assert db.get_rekap_periode("Minggu ke-2")["kurang_bayar"] == []
+
 print("SEMUA UJI LOLOS")

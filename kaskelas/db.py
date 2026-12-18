@@ -251,7 +251,35 @@ def list_periode():
         return [r["keterangan"] for r in cur.fetchall()]
 
 
+TARIF_IURAN = "tarif_iuran"
+
+
+def get_tarif_iuran():
+    """Tarif iuran per periode (Decimal), atau None bila belum diatur."""
+    with get_cursor() as cur:
+        cur.execute("SELECT nilai FROM pengaturan_kas WHERE nama = %s",
+                    (TARIF_IURAN,))
+        baris = cur.fetchone()
+    return baris["nilai"] if baris else None
+
+
+def set_tarif_iuran(nominal):
+    nominal = _nominal(nominal)
+    with get_cursor() as cur:
+        cur.execute("INSERT INTO pengaturan_kas (nama, nilai) VALUES (%s, %s) "
+                    "ON DUPLICATE KEY UPDATE nilai = VALUES(nilai)",
+                    (TARIF_IURAN, nominal))
+
+
 def get_rekap_periode(periode):
+    """Status tiap siswa aktif pada satu periode.
+
+    Bila tarif iuran belum diatur: sudah bayar = ada pembayaran valid.
+    Bila tarif diatur: total >= tarif = sudah bayar, 0 < total < tarif =
+    kurang bayar, tanpa pembayaran = belum bayar. Status ini dihitung,
+    tidak disimpan di tabel.
+    """
+    tarif = get_tarif_iuran()
     with get_cursor() as cur:
         cur.execute(
             "SELECT a.id, a.nis, a.nama, SUM(t.nominal) AS total "
@@ -260,5 +288,14 @@ def get_rekap_periode(periode):
             "WHERE a.aktif = %s GROUP BY a.id, a.nis, a.nama ORDER BY a.nama",
             ("pemasukan", "valid", periode, 1))
         siswa = cur.fetchall()
-    return {"sudah_bayar": [s for s in siswa if s["total"] is not None],
-            "belum_bayar": [s for s in siswa if s["total"] is None]}
+    sudah, kurang, belum = [], [], []
+    for s in siswa:
+        if s["total"] is None:
+            belum.append(s)
+        elif tarif is not None and s["total"] < tarif:
+            s["kekurangan"] = tarif - s["total"]
+            kurang.append(s)
+        else:
+            sudah.append(s)
+    return {"tarif": tarif, "sudah_bayar": sudah,
+            "kurang_bayar": kurang, "belum_bayar": belum}
