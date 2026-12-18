@@ -7,7 +7,9 @@ BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
 DB_CONFIG = {
-    "host": os.getenv("DB_HOST", "localhost"),
+    # 127.0.0.1 (bukan "localhost") agar di macOS koneksi memakai TCP,
+    # bukan unix socket, sehingga tidak kena error 1698.
+    "host": os.getenv("DB_HOST", "127.0.0.1"),
     "port": int(os.getenv("DB_PORT", "3306")),
     "user": os.getenv("DB_USER", "root"),
     "password": os.getenv("DB_PASSWORD", ""),
