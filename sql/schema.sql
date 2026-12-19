@@ -27,3 +27,10 @@ CREATE TABLE IF NOT EXISTS transaksi_kas (
   INDEX idx_tanggal (tanggal),
   INDEX idx_periode (keterangan)
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS pengaturan_kas (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nama VARCHAR(50) NOT NULL UNIQUE,
+  nilai DECIMAL(12,2) NOT NULL CHECK (nilai > 0),
+  updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
