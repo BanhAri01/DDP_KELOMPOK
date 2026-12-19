@@ -1,5 +1,5 @@
-"""Eskpor laporan KasKelas ke CSV dan TXT (Denis 4)."""
-import csv 
+"""Ekspor laporan KasKelas ke CSV dan TXT (Teman 4)."""
+import csv
 import re
 from datetime import datetime
 from decimal import Decimal
@@ -11,6 +11,7 @@ from kaskelas import db
 # Google Sheets membaca keduanya otomatis. Kalau Excel-mu menampilkan
 # semua data dalam satu kolom, ganti menjadi ","
 PEMISAH = ";"
+
 
 def _path(awalan, ekstensi, periode=None):
     """Nama file unik: awalan_periode_tanggaljam.ekstensi di output/laporan."""
@@ -48,17 +49,36 @@ def _cek_periode(periode):
     return periode
 
 
+def _semua_siswa(rekap):
+    """Gabungan tiga kelompok rekap, berpasangan dengan label statusnya."""
+    for label, kunci in (("Sudah Bayar", "sudah_bayar"),
+                         ("Kurang Bayar", "kurang_bayar"),
+                         ("Belum Bayar", "belum_bayar")):
+        for s in rekap.get(kunci, []):
+            yield label, s
+
+
 def ekspor_rekap_csv(periode):
-    """Rekap satu periode: siswa aktif, Sudah Bayar dan Belum Bayar."""
+    """Rekap satu periode: siswa aktif dengan status, tarif, dan kekurangan."""
     periode = _cek_periode(periode)
     rekap = db.get_rekap_periode(periode)
+    tarif = rekap.get("tarif")
     baris = []
-    for s in rekap["sudah_bayar"]:
-        baris.append([periode, "Sudah Bayar", s["nis"], s["nama"], _angka(s["total"])])
-    for s in rekap["belum_bayar"]:
-        baris.append([periode, "Belum Bayar", s["nis"], s["nama"], 0])
+    for label, s in _semua_siswa(rekap):
+        total = s["total"] if s["total"] is not None else 0
+        if tarif is None:
+            kurang = ""  # tarif belum diatur, kekurangan tidak bisa dihitung
+        elif label == "Kurang Bayar":
+            kurang = _angka(s["kekurangan"])
+        elif label == "Belum Bayar":
+            kurang = _angka(tarif)
+        else:
+            kurang = 0
+        baris.append([periode, label, s["nis"], s["nama"], _angka(total),
+                      "" if tarif is None else _angka(tarif), kurang])
     return _tulis_csv(_path("rekap", "csv", periode),
-                      ["Periode", "Status", "NIS", "Nama", "Total Bayar"], baris)
+                      ["Periode", "Status", "NIS", "Nama", "Total Bayar",
+                       "Tarif", "Kekurangan"], baris)
 
 
 def ekspor_riwayat_csv():
@@ -73,7 +93,7 @@ def ekspor_riwayat_csv():
                        "Keterangan", "Nominal", "Status", "Catatan Audit"], baris)
 
 
-def _daftar_txt(daftar, dengan_total):
+def _daftar_txt(daftar, dengan_total, dengan_kurang=False):
     if not daftar:
         return ["  (tidak ada)"]
     baris = []
@@ -81,16 +101,23 @@ def _daftar_txt(daftar, dengan_total):
         teks = f"  {no:>2}. {s['nis']:<12} {s['nama']:<25}"
         if dengan_total:
             teks += " " + _rupiah(s["total"])
+        if dengan_kurang:
+            teks += f"  (kurang {_rupiah(s['kekurangan'])})"
         baris.append(teks)
     return baris
 
 
 def ekspor_ringkasan_txt(periode):
-    """Ringkasan saldo + daftar Sudah Bayar dan Belum Bayar dalam satu TXT."""
+    """Ringkasan saldo + daftar Sudah, Kurang, dan Belum Bayar dalam satu TXT."""
     periode = _cek_periode(periode)
     saldo = db.get_ringkasan_saldo()
     rekap = db.get_rekap_periode(periode)
-    terkumpul = sum((s["total"] for s in rekap["sudah_bayar"]), Decimal("0"))
+    tarif = rekap.get("tarif")
+    sudah = rekap["sudah_bayar"]
+    kurang = rekap.get("kurang_bayar", [])
+    belum = rekap["belum_bayar"]
+    # Terkumpul = semua pembayaran valid pada periode ini, termasuk cicilan
+    terkumpul = sum((s["total"] for s in sudah + kurang), Decimal("0"))
     garis = "=" * 46
 
     baris = [
@@ -101,13 +128,18 @@ def ekspor_ringkasan_txt(periode):
         f"  Total Pengeluaran : {_rupiah(saldo['pengeluaran'])}",
         f"  Saldo Kas         : {_rupiah(saldo['saldo'])}", "",
         f"REKAP PERIODE: {periode}",
-        f"  Sudah bayar : {len(rekap['sudah_bayar'])} siswa",
-        f"  Belum bayar : {len(rekap['belum_bayar'])} siswa",
+        "  Tarif iuran : " + (_rupiah(tarif) if tarif is not None
+                              else "belum diatur"),
+        f"  Sudah bayar : {len(sudah)} siswa",
+        f"  Kurang bayar: {len(kurang)} siswa",
+        f"  Belum bayar : {len(belum)} siswa",
         f"  Terkumpul   : {_rupiah(terkumpul)}", "",
         "SUDAH BAYAR",
-        *_daftar_txt(rekap["sudah_bayar"], True), "",
+        *_daftar_txt(sudah, True), "",
+        "KURANG BAYAR",
+        *_daftar_txt(kurang, True, True), "",
         "BELUM BAYAR",
-        *_daftar_txt(rekap["belum_bayar"], False), "",
+        *_daftar_txt(belum, False), "",
     ]
     path = _path("ringkasan_kas", "txt", periode)
     path.write_text("\n".join(baris), encoding="utf-8")
