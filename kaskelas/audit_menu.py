@@ -1,4 +1,4 @@
-"""Menu Audit Transaksi (Teman 4). Versi mandiri, nanti disambung ke tui.py."""
+"""Menu Audit Transaksi . Versi mandiri, nanti disambung ke tui.py."""
 from decimal import Decimal, InvalidOperation
 
 from rich.console import Console
