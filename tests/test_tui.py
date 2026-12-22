@@ -1,4 +1,4 @@
-"""Uji unit untuk helper validasi & alur utama TUI (Teman 3).
+"""Uji unit untuk helper validasi & alur utama TUI Satria.
 
 Berjalan tanpa koneksi MySQL maupun kamera webcam fisik menggunakan mock.
 """
