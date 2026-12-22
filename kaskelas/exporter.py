@@ -1,4 +1,4 @@
-"""Ekspor laporan KasKelas ke CSV dan TXT (Teman 4)."""
+"""Ekspor laporan KasKelas ke CSV dan TXT."""
 import csv
 import re
 from datetime import datetime
