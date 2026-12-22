@@ -1,4 +1,4 @@
-"""Antarmuka TUI KasKelas menggunakan Rich (Teman 3: Dashboard, Anggota, Kas).
+"""Antarmuka TUI KasKelas menggunakan Rich Satria: Dashboard, Anggota, Kas).
 
 Mencakup:
 - Dashboard saldo, status periode aktif, dan 10 transaksi terbaru (FR-01)
