@@ -122,7 +122,7 @@ python -m unittest tests.test_qr_utils tests.test_tui -v
 
 | Anggota | Peran | Modul |
 | --- | --- | --- |
-| Satria (I Made Satria Wintara) | Teman 1 - Database | `kaskelas/db.py`, `sql/schema.sql`, `config.py`, `tests/test_db.py` |
-| Ari (I Dewa Made Ari Santika) | Teman 2 - QR Code | `kaskelas/qr_utils.py`, `tests/test_qr_utils.py` |
-| Kevin (I Putu Kevin Rudiantara) | Teman 3 - Tampilan TUI | `kaskelas/tui.py`, `main.py`, `tests/test_tui.py` |
-| Denis (I Kadek Denis Dwi Andika) | Teman 4 - Audit, Rekap, Ekspor, QA | `kaskelas/audit_menu.py`, `kaskelas/exporter.py`, pengujian end-to-end, `README.md` |
+| Satria (I Made Satria Wintara) | Database | `kaskelas/db.py`, `sql/schema.sql`, `config.py`, `tests/test_db.py` |
+| Ari (I Dewa Made Ari Santika) | QR Code | `kaskelas/qr_utils.py`, `tests/test_qr_utils.py` |
+| Kevin (I Putu Kevin Rudiantara) | Tampilan TUI | `kaskelas/tui.py`, `main.py`, `tests/test_tui.py` |
+| Denis (I Kadek Denis Dwi Andika) | Audit, Rekap, Ekspor, QA | `kaskelas/audit_menu.py`, `kaskelas/exporter.py`, pengujian end-to-end, `README.md` |
